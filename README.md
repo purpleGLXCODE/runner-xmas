@@ -1,8 +1,12 @@
+
+
+
+
 # 🎄 ZX Runner: Xmas Edition
 
 A cozy, free **150-level** retro puzzle-platformer inspired by classic ZX Spectrum *Lode Runner* — built with vanilla HTML5/JS to run smoothly even on old iPads.
 
-![ZX Runner Gameplay](assets/gameplay.gif)
+https://github.com/user-attachments/assets/90c50016-a9a3-44cb-b62e-27ab9ce3ccd6
 
 ### 👉 [**PLAY FREE IN BROWSER**](https://purpleGLXCODE.github.io/runner-xmas/) 👈
 *(No installs. Works on Desktop, Mobile & iPad Safari)*
