@@ -692,31 +692,37 @@ function playTrack(list, idx) {
     }
     updateMusicUI();
 
-  function unlockAudioOnce() {
-      audioUnlocked = true;
+  function tryPlayMusic() {
       if (!musicEnabled || !musicEl) return;
-
+      audioUnlocked = true;
       if (!musicEl.getAttribute('src')) {
         setMusicLevel(1);
         return;
       }
-
-      var p = musicEl.play();
-      if (p && p.then) {
-        p.then(function () {
-          document.removeEventListener('click', unlockAudioOnce, false);
-          document.removeEventListener('touchend', unlockAudioOnce, false);
-          document.removeEventListener('keydown', unlockAudioOnce, false);
-        }).catch(function () {});
-      } else {
-        document.removeEventListener('click', unlockAudioOnce, false);
-        document.removeEventListener('touchend', unlockAudioOnce, false);
-        document.removeEventListener('keydown', unlockAudioOnce, false);
+      if (musicEl.paused) {
+        var p = musicEl.play();
+        if (p && p.then) {
+          p.then(function () {
+            document.removeEventListener('click', unlockAudioOnce, true);
+            document.removeEventListener('touchend', unlockAudioOnce, true);
+            document.removeEventListener('keydown', unlockAudioOnce, true);
+          }).catch(function () {});
+        }
       }
     }
-    document.addEventListener('click', unlockAudioOnce, false);
-    document.addEventListener('touchend', unlockAudioOnce, false);
-    document.addEventListener('keydown', unlockAudioOnce, false);
+
+    function unlockAudioOnce() {
+      tryPlayMusic();
+    }
+
+    document.addEventListener('click', unlockAudioOnce, true);
+    document.addEventListener('touchend', unlockAudioOnce, true);
+    document.addEventListener('keydown', unlockAudioOnce, true);
+
+    var btnResumeEl = document.getElementById('btn-resume');
+    if (btnResumeEl) {
+      btnResumeEl.addEventListener('click', tryPlayMusic, false);
+    }
 
     window.ZXXmas = window.ZXXmas || {};
     window.ZXXmas.Music = { setLevel: setMusicLevel };
