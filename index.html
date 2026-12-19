@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#050811">
+
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
+  <title>ZX Runner: Xmas Edition — 150-Level Retro Pixel Platformer</title>
+  <meta name="description" content="Free 150-level Lode Runner inspired retro browser game with 7 biome worlds, smart pathfinding bots, BIGFIRE digging, and cozy Xmas pixel-art lighting. Runs on desktop & old iPads.">
+
+  <!-- OpenGraph / Social Preview -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ZX Runner: Xmas Edition — 150-Level Retro Platformer">
+  <meta property="og:description" content="Play free in your browser. 150 levels across 7 themed worlds, smart bots, BIGFIRE combo & festive lighting. No installs.">
+  <meta property="og:image" content="https://github.com/purpleGLXCODE/runner-xmas/assets/menu.jpg">
+  <meta property="og:url" content="https://github.com/purpleGLXCODE/runner-xmas/">
+
+  <!-- X (Twitter) Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ZX Runner: Xmas Edition — 150-Level Retro Platformer">
+  <meta name="twitter:description" content="Cozy 150-level ZX Runner tribute in the browser. 7 biomes, smart bots, BIGFIRE digging. Free & open source.">
+  <meta name="twitter:image" content="https://github.com/purpleGLXCODE/runner-xmas/assets/menu.jpg">
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background-color: #050811;
+      font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+      color: #f8fafc; touch-action: none;
+    }
+
+    #game-wrapper { position: relative; width: 100%; height: 100%; display: flex; align-items: flex-start; justify-content: center; background: #050811; }
+    #game-canvas { display: block; }
+
+    /* Top HUD Buttons */
+    #btn-full, #btn-pause {
+      position: absolute; top: 12px; width: 44px; height: 44px; z-index: 20;
+      background: rgba(10, 16, 30, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    #btn-full { left: 16px; color: #cbd5e1; font-size: 22px; line-height: 42px; }
+    #btn-pause { right: 16px; }
+    #btn-full:active, #btn-pause:active { background: rgba(56, 189, 248, 0.35); border-color: #38bdf8; }
+    .pause-bars { display: flex; }
+    .pause-bars span { display: block; width: 5px; height: 18px; background: #cbd5e1; border-radius: 2px; }
+    .pause-bars span + span { margin-left: 6px; }
+
+    /* Touch Controls */
+    .touch-controls { position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
+    .ctrl-btn {
+      position: absolute; width: 82px; height: 82px; border-radius: 50%;
+      background: rgba(45, 55, 78, 0.52); border: 2px solid rgba(148, 163, 184, 0.32);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      display: flex; align-items: center; justify-content: center; pointer-events: auto;
+    }
+    .ctrl-btn.active { background: rgba(245, 158, 11, 0.65); border-color: rgba(253, 224, 71, 0.9); }
+    .ctrl-btn.bigfire-charging { background: rgba(239, 68, 68, 0.85); border-color: #fef08a; box-shadow: 0 0 22px rgba(251, 146, 60, 0.95); }
+    #btn-left { bottom: 26px; left: 16px; }
+    #btn-right { bottom: 26px; left: 112px; }
+    #btn-down { bottom: 26px; right: 16px; }
+    #btn-up { bottom: 122px; right: 16px; }
+    #btn-dig { bottom: 26px; right: 112px; }
+    .ctrl-btn svg { width: 38px; height: 38px; stroke: #cbd5e1; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .ctrl-btn.active svg { stroke: #ffffff; }
+
+    /* Toast */
+    #toast-msg {
+      position: absolute; top: 14px; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%);
+      background: rgba(9, 14, 26, 0.94); border: 1px solid #fbbf24; color: #fef08a;
+      padding: 9px 18px; border-radius: 20px; font-size: 15px; font-weight: bold;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
+      z-index: 60; display: none; pointer-events: none; white-space: nowrap;
+    }
+
+    /* Main Menu Overlay */
+    #modal-overlay {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background: #050912 url(assets/menu.jpg) center / cover no-repeat;
+      display: none; align-items: center; justify-content: center; z-index: 30; padding: 14px;
+    }
+
+    #menu-layout {
+      display: flex; align-items: center; justify-content: center;
+      max-width: 960px; width: 100%;
+    }
+    #menu-hero-canvas {
+      width: 390px; height: 390px; flex-shrink: 0; margin-right: 22px;
+      image-rendering: pixelated;
+      filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.9));
+    }
+
+    /* Upgraded Menu Card */
+    #modal-box {
+      width: 100%; max-width: 530px;
+      background: linear-gradient(165deg, rgba(15, 23, 42, 0.95) 0%, rgba(8, 13, 25, 0.98) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 16px;
+      padding: 22px 24px 16px;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.9),
+        0 0 28px rgba(56, 189, 248, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      text-align: center;
+      position: relative;
+    }
+
+    .menu-badge {
+      display: inline-block;
+      font-size: 12px; font-weight: bold; letter-spacing: 1.2px;
+      color: #bae6fd; background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 4px 12px; border-radius: 99px; margin-bottom: 10px;
+    }
+    #modal-title {
+      font-size: 25px; font-weight: bold; color: #fde047;
+      letter-spacing: 1px; margin-bottom: 8px;
+      text-shadow: 0 0 14px rgba(253, 224, 71, 0.35), 0 2px 0 rgba(0, 0, 0, 0.85);
+    }
+    #modal-title span {
+      font-size: 15px; font-weight: bold; color: #cbd5e1; letter-spacing: 0;
+    }
+    #modal-subtitle {
+      font-size: 14px; color: #cbd5e1; margin-bottom: 16px; line-height: 1.55;
+    }
+    #modal-subtitle b { color: #fde047; }
+
+    /* Action & Settings Buttons */
+    .modal-btn-row {
+      display: flex; flex-wrap: wrap; justify-content: center;
+      margin: 0 -4px 10px;
+    }
+    .m-btn {
+      margin: 4px; padding: 10px 14px;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid #64748b; border-radius: 9px;
+      color: #f8fafc; font-family: inherit; font-size: 13px; font-weight: bold;
+      letter-spacing: 0.3px; cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      transition: transform 0.08s ease, border-color 0.15s ease;
+    }
+    .m-btn:active { -webkit-transform: translateY(1px); transform: translateY(1px); }
+
+    .m-btn.primary {
+      flex: 1 1 44%; font-size: 16px; padding: 13px 18px;
+      background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+      border-color: #4ade80; color: #ffffff;
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    .m-btn.warn {
+      flex: 1 1 44%; font-size: 16px; padding: 13px 18px;
+      background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
+      border-color: #fbbf24; color: #ffffff;
+      box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    .m-btn.light-on {
+      background: linear-gradient(180deg, #1d4ed8 0%, #1e3a8a 100%);
+      border-color: #38bdf8; color: #ffffff;
+    }
+    .m-btn.music-on {
+      background: linear-gradient(180deg, #7e22ce 0%, #581c87 100%);
+      border-color: #c084fc; color: #ffffff;
+    }
+
+    /* Level Header + Unlock All Toggle */
+    .level-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 10px 0 8px; padding-top: 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .level-header-title {
+      font-size: 13px; font-weight: bold; color: #e2e8f0; letter-spacing: 0.8px;
+    }
+    #btn-unlock-all {
+      padding: 6px 12px; font-size: 12px; font-weight: bold; font-family: inherit;
+      border-radius: 7px; cursor: pointer;
+      background: rgba(30, 41, 59, 0.95); border: 1px solid #64748b; color: #f8fafc;
+    }
+    #btn-unlock-all.unlocked {
+      background: rgba(234, 179, 8, 0.18); border-color: #facc15; color: #fde047;
+    }
+    .level-header-actions {
+      display: flex; align-items: center;
+    }
+    #btn-reset-progress {
+      padding: 6px 10px; font-size: 12px; font-weight: bold; font-family: inherit;
+      border-radius: 7px; cursor: pointer;
+      background: rgba(127, 29, 29, 0.35); border: 1px solid rgba(248, 113, 113, 0.55); color: #fca5a5;
+    }
+    #btn-reset-progress:active {
+      background: rgba(185, 28, 28, 0.65); color: #ffffff;
+    }
+    .level-header-actions #btn-unlock-all {
+      margin-left: 6px;
+    }
+    /* 7-Biome Legend Strip */
+    .biome-legend {
+      display: flex; flex-wrap: wrap; justify-content: center;
+      margin-bottom: 8px;
+    }
+    .b-tag {
+      font-size: 11px; font-weight: bold; letter-spacing: 0.3px;
+      padding: 4px 8px; margin: 2px; border-radius: 5px;
+      border: 1px solid transparent; text-transform: uppercase;
+    }
+    .b-winter { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
+    .b-fire   { background: rgba(249, 115, 22, 0.16); border-color: rgba(249, 115, 22, 0.45); color: #fdba74; }
+    .b-crys   { background: rgba(45, 212, 191, 0.16); border-color: rgba(45, 212, 191, 0.45); color: #5eead4; }
+    .b-fog    { background: rgba(148, 163, 184, 0.16); border-color: rgba(148, 163, 184, 0.45); color: #cbd5e1; }
+    .b-wood   { background: rgba(74, 222, 128, 0.16); border-color: rgba(74, 222, 128, 0.45); color: #86efac; }
+    .b-mech   { background: rgba(234, 179, 8, 0.16);  border-color: rgba(234, 179, 8, 0.45);  color: #fde047; }
+    .b-magic  { background: rgba(192, 132, 252, 0.16); border-color: rgba(192, 132, 252, 0.45); color: #d8b4fe; }
+
+    /* Level Grid & Styled Scrollbar */
+    #level-select-grid {
+      display: flex; flex-wrap: wrap; justify-content: center;
+      max-height: 152px; overflow-y: auto; padding: 4px 2px;
+      background: rgba(5, 9, 18, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 10px;
+    }
+    #level-select-grid::-webkit-scrollbar { width: 7px; }
+    #level-select-grid::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.8); border-radius: 6px; }
+    #level-select-grid::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.45); border-radius: 6px; }
+    #level-select-grid::-webkit-scrollbar-thumb:hover { background: #fde047; }
+
+    .lvl-chip {
+      margin: 4px; padding: 8px 12px; min-width: 92px;
+      background: #1e293b; border: 1px solid #475569; border-radius: 7px;
+      color: #f8fafc; font-family: inherit; font-size: 13px; font-weight: bold;
+      cursor: pointer; transition: transform 0.08s ease;
+    }
+    .lvl-chip:active { -webkit-transform: scale(0.96); transform: scale(0.96); }
+
+    /* Automatic 7-Biome Coloring (20 levels each + 141-150 Winter Cycle) */
+    #level-select-grid .lvl-chip:nth-child(n+1):nth-child(-n+20)    { background: rgba(14, 116, 144, 0.28); border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+    #level-select-grid .lvl-chip:nth-child(n+21):nth-child(-n+40)   { background: rgba(154, 52, 18, 0.32);  border-color: rgba(249, 115, 22, 0.55); color: #fed7aa; }
+    #level-select-grid .lvl-chip:nth-child(n+41):nth-child(-n+60)   { background: rgba(17, 94, 89, 0.34);   border-color: rgba(45, 212, 191, 0.55); color: #99f6e4; }
+    #level-select-grid .lvl-chip:nth-child(n+61):nth-child(-n+80)   { background: rgba(51, 65, 85, 0.42);   border-color: rgba(148, 163, 184, 0.5); color: #e2e8f0; }
+    #level-select-grid .lvl-chip:nth-child(n+81):nth-child(-n+100)  { background: rgba(22, 101, 52, 0.34);  border-color: rgba(74, 222, 128, 0.5); color: #bbf7d0; }
+    #level-select-grid .lvl-chip:nth-child(n+101):nth-child(-n+120) { background: rgba(133, 77, 14, 0.34);  border-color: rgba(234, 179, 8, 0.55); color: #fef08a; }
+    #level-select-grid .lvl-chip:nth-child(n+121):nth-child(-n+140) { background: rgba(107, 33, 168, 0.34); border-color: rgba(192, 132, 252, 0.55); color: #e9d5ff; }
+    #level-select-grid .lvl-chip:nth-child(n+141):nth-child(-n+150) { background: rgba(14, 116, 144, 0.36); border-color: #38bdf8; color: #e0f2fe; box-shadow: inset 0 0 8px rgba(253, 224, 71, 0.25); }
+
+    #level-select-grid .lvl-chip.current {
+      background: linear-gradient(180deg, #eab308 0%, #ca8a04 100%) !important;
+      border-color: #fef08a !important; color: #050811 !important;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.55) !important;
+    }
+    #level-select-grid .lvl-chip.locked { opacity: 0.4; }
+
+    /* Footer Links */
+    .menu-footer {
+      margin-top: 14px; padding-top: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.25);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      font-size: 14px; color: #94a3b8;
+    }
+    .menu-footer a, .menu-footer button {
+      color: #e2e8f0; text-decoration: none; font-family: inherit; font-size: 14px; font-weight: bold;
+      background: none; border: none; cursor: pointer; padding: 4px 8px; border-radius: 6px;
+    }
+    .menu-footer a:hover, .menu-footer button:hover { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
+    .menu-footer .support-link { color: #fde047; }
+    .menu-footer .support-link:hover { color: #fef08a; background: rgba(253, 224, 71, 0.12); }
+    .menu-footer .sep { margin: 0 2px; color: #475569; }
+
+    /* Support Modal */
+    #support-modal {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(3, 6, 14, 0.92);
+      display: none; align-items: center; justify-content: center;
+      z-index: 50; padding: 16px;
+    }
+    .support-card {
+      width: 100%; max-width: 520px;
+      background: linear-gradient(165deg, #162033 0%, #0b1120 100%);
+      border: 2px solid rgba(253, 224, 71, 0.65);
+      border-radius: 18px; padding: 26px 24px; text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.95);
+    }
+    .support-card h3 {
+      color: #fde047; font-size: 24px; font-weight: bold; margin-bottom: 12px;
+      text-shadow: 0 2px 10px rgba(253, 224, 71, 0.25);
+    }
+    .support-card p {
+      font-size: 16px; color: #f1f5f9; line-height: 1.55; margin-bottom: 18px;
+    }
+    .wallet-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #0f172a; border: 1px solid #475569;
+      border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; text-align: left;
+    }
+    .wallet-info { overflow: hidden; margin-right: 12px; }
+    .wallet-coin {
+      font-size: 13px; font-weight: bold; color: #7dd3fc; margin-bottom: 4px;
+    }
+    .wallet-addr {
+      font-size: 13px; color: #f8fafc; font-weight: bold;
+      letter-spacing: 0.2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      -webkit-user-select: text; user-select: text;
+    }
+    .copy-btn {
+      flex-shrink: 0; padding: 8px 14px; font-size: 13px; font-weight: bold; font-family: inherit;
+      background: #334155; border: 1px solid #94a3b8; border-radius: 8px; color: #ffffff; cursor: pointer;
+    }
+    .copy-btn:active { background: #38bdf8; color: #050811; border-color: #38bdf8; }
+    .hire-note {
+      margin: 16px 0 18px; padding: 14px 16px; border-radius: 10px;
+      background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.55);
+      font-size: 15px; color: #f8fafc; line-height: 1.5;
+    }
+    .hire-note a {
+      display: inline-block; margin-top: 6px;
+      color: #fde047; font-size: 16px; font-weight: bold; text-decoration: none;
+    }
+
+
+/* Balanced layout for iPad landscape & shorter screens */
+@media (max-height: 780px) and (min-width: 721px) {
+  #modal-overlay { padding: 14px 18px; }
+  #menu-hero-canvas { width: 300px; height: 300px; margin-right: 0px; margin-top: -50px; }
+
+  #modal-box {
+    max-width: 510px;
+    padding: 18px 20px 14px;
+  }
+  .menu-badge { font-size: 11px; padding: 4px 12px; margin-bottom: 8px; }
+  #modal-title { font-size: 22px; margin-bottom: 6px; }
+  #modal-title span { font-size: 14px; }
+  #modal-subtitle { font-size: 13px; line-height: 1.45; margin-bottom: 12px; }
+
+  .modal-btn-row { margin: 0 -4px 8px; }
+  .m-btn { margin: 3px; padding: 9px 13px; font-size: 13px; }
+  .m-btn.primary, .m-btn.warn { padding: 11px 16px; font-size: 15px; }
+
+  .level-header { margin: 8px 0 6px; padding-top: 8px; }
+  .b-tag { font-size: 10px; padding: 3px 7px; margin: 2px; }
+  .biome-legend { margin-bottom: 8px; }
+
+  #level-select-grid { max-height: 170px; }
+  .lvl-chip { margin: 4px; padding: 8px 10px; min-width: 90px; font-size: 13px; }
+
+  .menu-footer { margin-top: 10px; padding-top: 10px; font-size: 13px; }
+  .menu-footer a, .menu-footer button { font-size: 13px; padding: 3px 7px; }
+  #btn-reset-progress, #btn-unlock-all { padding: 5px 9px; font-size: 11px; }
+}
+
+    @media (max-width: 720px) {
+      #menu-layout { flex-direction: column; }
+      #menu-hero-canvas { width: 120px; height: 120px; margin-right: 0; margin-bottom: 8px; }
+      #modal-box { padding: 16px 14px 12px; }
+      #modal-title { font-size: 20px; }
+      #modal-title span { font-size: 13px; }
+      #level-select-grid { max-height: 126px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="game-canvas"></canvas>
+    <div id="toast-msg"></div>
+
+    <div id="btn-full" title="Fullscreen">[]</div>
+    <div id="btn-pause" title="Pause & Settings"><div class="pause-bars"><span></span><span></span></div></div>
+
+    <div class="touch-controls">
+      <div id="btn-left" class="ctrl-btn" data-key="left"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></div>
+      <div id="btn-right" class="ctrl-btn" data-key="right"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div id="btn-dig" class="ctrl-btn" data-key="dig"><svg viewBox="0 0 24 24"><path d="M4 7h6v5h5v5h5v3H4V7z"/></svg></div>
+      <div id="btn-up" class="ctrl-btn" data-key="up"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div>
+      <div id="btn-down" class="ctrl-btn" data-key="down"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+    </div>
+
+    <!-- Main Menu -->
+    <div id="modal-overlay">
+      <div id="menu-layout">
+        <canvas id="menu-hero-canvas" width="256" height="256"></canvas>
+
+        <div id="modal-box">
+          <div class="menu-badge">150 LEVELS · 7 BIOMES</div>
+          <div id="modal-title">ZX RUNNER: XMAS EDITION <span>v 1.21</span></div>
+          <div id="modal-subtitle">
+            Move: <b>Arrows</b> / <b>WASD</b> · Dig: <b>Z</b> / <b>X</b> / <b>Space</b> · Touch<br>
+            Hold <b>[FIRE]</b> &gt; 0.35s for <b>BIGFIRE</b> (digs up to 3 blocks).
+          </div>
+
+          <div class="modal-btn-row">
+            <button id="btn-resume" class="m-btn primary">PLAY / RESUME</button>
+            <button id="btn-restart" class="m-btn warn">RESTART</button>
+          </div>
+
+          <div class="modal-btn-row">
+            <button id="btn-toggle-light" class="m-btn light-on">LIGHT: ON</button>
+            <button id="btn-toggle-sound" class="m-btn light-on">SFX: ON</button>
+            <button id="btn-toggle-music" class="m-btn">MUSIC: OFF</button>
+            <button id="btn-view-zoom" class="m-btn">ZOOM: 100%</button>
+          </div>
+
+          <div class="level-header">
+            <span class="level-header-title">SELECT LEVEL</span>
+            <div class="level-header-actions">
+              <button id="btn-reset-progress" title="Reset campaign progress to LEVEL 001" type="button">↺ RESET</button>
+              <button id="btn-unlock-all" title="Switch between campaign progression and all 150 levels" type="button">🔒 TRUE GAMER</button>
+            </div>
+          </div>
+
+          <div class="biome-legend">
+            <span class="b-tag b-winter">1–20 FROZEN KINGDOM</span>
+            <span class="b-tag b-fire">21–40 FIRE DEPTHS</span>
+            <span class="b-tag b-crys">41–60 CRYSTAL MINES</span>
+            <span class="b-tag b-fog">61–80 FORGOTTEN KINGDOM</span>
+            <span class="b-tag b-wood">81–100 ENCHANTED FOREST</span>
+            <span class="b-tag b-mech">101–120 MECHANICAL WORLD</span>
+            <span class="b-tag b-magic">121–140 MYSTIC LANDS</span>
+            <span class="b-tag b-winter">141–150 ↻ FROZEN KINGDOM</span>
+          </div>
+
+          <div id="level-select-grid"></div>
+
+          <div class="menu-footer">
+            <a href="https://github.com/purpleGLXCODE/zx-runner-xmas" target="_blank" rel="noopener">GitHub</a>
+            <span class="sep">·</span>
+            <a href="https://t.me/purple_glx_code" target="_blank" rel="noopener">Telegram</a>
+            <span class="sep">·</span>
+            <a href="https://x.com/valeenglx" target="_blank" rel="noopener">X</a>
+            <span class="sep">·</span>
+            <button id="btn-open-support" class="support-link" type="button">☕ Support</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Support / Donate Modal -->
+    <div id="support-modal">
+      <div class="support-card">
+        <h3>☕ Support</h3>
+        <p>
+          Built solo as a cozy holiday tribute to classic ZX Spectrum Lode Runner.
+          Free &amp; open source — if it brought back warm memories, feel free to buy me a coffee!
+        </p>
+
+        <div class="wallet-row">
+          <div class="wallet-info">
+            <div class="wallet-coin">EVM (Arbitrum / Base / BNB / ETH)</div>
+            <div class="wallet-addr" id="addr-evm">0x83145BC993A3C466915d2535B09Ba932a3406c40</div>
+          </div>
+          <button class="copy-btn" data-copy="addr-evm" type="button">COPY</button>
+        </div>
+
+        <div class="wallet-row">
+          <div class="wallet-info">
+            <div class="wallet-coin">SOL (Solana / USDC)</div>
+            <div class="wallet-addr" id="addr-sol">Ff6RN2gU9eiuYGNc5PAMGkiisvAwJMQpEM5JMKA42vRM</div>
+          </div>
+          <button class="copy-btn" data-copy="addr-sol" type="button">COPY</button>
+        </div>
+
+        <div class="hire-note">
+          Need a web app, website, <br>or workflow automation (AI-powered)?<br>
+          <a href="https://t.me/alex_valeen" target="_blank" rel="noopener">DM me on Telegram →</a>
+        </div>
+
+        <button id="btn-close-support" class="m-btn primary" type="button" style="width:100%;">BACK TO MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Background Music -->
+  <audio id="bg-music" preload="none"></audio>
+
+  <!-- Engine modules (file:// & iPad 4 Safari iOS 10 compatible) -->
+  <script src="js/config.js?v=21"></script>
+  <script src="js/assets.js?v=21"></script>
+  <script src="js/levels.js?v=21"></script>
+  <script src="js/world.js?v=21"></script>
+  <script src="js/lighting.js?v=21"></script>
+  <script src="js/player.js?v=21"></script>
+  <script src="js/enemies.js?v=21"></script>
+  <script src="js/input.js?v=21"></script>
+  <script src="js/renderer.js?v=21"></script>
+  <script src="js/main.js?v=21"></script>
+  <script src="js/particles.js?v=21"></script>
+  <script src="js/sound.js?v=21"></script>
+
+  <script>
+  (function () {
+    function showToast(msg, ms) {
+      var t = document.getElementById('toast-msg');
+      if (!t) return;
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(t._timer);
+      t._timer = setTimeout(function () { t.style.display = 'none'; }, ms || 2600);
+    }
+
+    // 1. Fullscreen button (Desktop + iPad 4 / iOS 10 fallback)
+    var btnFull = document.getElementById('btn-full');
+    var el = document.documentElement;
+    var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+
+    if (window.navigator.standalone) {
+      btnFull.style.display = 'none';
+    } else {
+      function toggleFullScreen(e) {
+        if (e && e.preventDefault) e.preventDefault();
+        var request = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+
+        if (request && !isIOS) {
+          if (document.fullscreenElement || document.webkitFullscreenElement) {
+            var exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen;
+            if (exit) exit.call(document);
+          } else {
+            request.call(el);
+          }
+        } else {
+          window.scrollTo(0, 1);
+          if (window.ZXXmas && window.ZXXmas.Renderer) window.ZXXmas.Renderer.resize();
+          showToast(
+            (window.location.protocol === 'file:')
+              ? 'iOS Safari: open via HTTP & tap "Add to Home Screen"'
+              : 'Tap Share (↑) → "Add to Home Screen" for fullscreen',
+            3500
+          );
+        }
+      }
+      btnFull.addEventListener('click', toggleFullScreen, false);
+      btnFull.addEventListener('touchend', toggleFullScreen, false);
+    }
+
+    // 2. Background Music Controller (iOS Safari autoplay-safe)
+    var musicEl = document.getElementById('bg-music');
+    var btnMusic = document.getElementById('btn-toggle-music');
+    var musicEnabled = false;
+    var curBiome = '';
+    var curTrackIdx = -1;
+    var audioUnlocked = false;
+    try { musicEnabled = localStorage.getItem('zx_music_on') === '1'; } catch (e) {}
+
+    if (musicEl) musicEl.volume = 0.28;
+
+    function getBiomeByLevel(lvlNum) {
+      if (lvlNum >= 21 && lvlNum <= 40) return 'fire';
+      if (lvlNum >= 41 && lvlNum <= 60) return 'crys';
+      if (lvlNum >= 61 && lvlNum <= 80) return 'forg';
+      if (lvlNum >= 81 && lvlNum <= 100) return 'wood';
+      if (lvlNum >= 101 && lvlNum <= 120) return 'mech';
+      if (lvlNum >= 121 && lvlNum <= 140) return 'magic';
+      return 'winter';
+    }
+
+    function pickNextTrack(list, prevIdx) {
+      if (list.length <= 1) return 0;
+      var next = prevIdx;
+      while (next === prevIdx) {
+        next = Math.floor(Math.random() * list.length);
+      }
+      return next;
+    }
+
+function playTrack(list, idx) {
+      if (!musicEl || !list || !list.length) return;
+      curTrackIdx = idx;
+      musicEl.pause();
+      musicEl.src = list[idx];
+      musicEl.load();
+      if (musicEnabled && audioUnlocked) {
+        var p = musicEl.play();
+        if (p && p.catch) { p.catch(function () {}); }
+      }
+    }
+    // function playTrack(list, idx) {
+    //   if (!musicEl || !list || !list.length) return;
+    //   curTrackIdx = idx;
+    //   musicEl.src = list[idx];
+    //   if (musicEnabled && audioUnlocked) {
+    //     var p = musicEl.play();
+    //     if (p && p.catch) { p.catch(function () {}); }
+    //   }
+    // }
+
+    function setMusicLevel(lvlNum) {
+      var tracks = (window.ZXXmas && window.ZXXmas.Config && window.ZXXmas.Config.MUSIC_TRACKS) || {};
+      var biome = getBiomeByLevel(lvlNum);
+      var list = tracks[biome] || tracks.winter;
+      if (!list || !list.length) return;
+
+      if (biome === curBiome && musicEl.src) {
+        if (musicEnabled && audioUnlocked && musicEl.paused) {
+          var p = musicEl.play();
+          if (p && p.catch) { p.catch(function () {}); }
+        }
+        return;
+      }
+
+      curBiome = biome;
+      playTrack(list, pickNextTrack(list, -1));
+    }
+
+    if (musicEl) {
+      musicEl.addEventListener('ended', function () {
+        var tracks = (window.ZXXmas && window.ZXXmas.Config && window.ZXXmas.Config.MUSIC_TRACKS) || {};
+        var list = tracks[curBiome] || tracks.winter;
+        if (list && list.length) {
+          playTrack(list, pickNextTrack(list, curTrackIdx));
+        }
+      }, false);
+    }
+
+    var pausedByHide = false;
+
+    function pauseMusicOnHide() {
+      if (!musicEl) return;
+      if (musicEnabled) {
+        pausedByHide = true;
+      }
+      try {
+        musicEl.pause();
+      } catch (e) {}
+    }
+
+    function resumeMusicOnShow() {
+      if (pausedByHide && musicEnabled && audioUnlocked && musicEl && musicEl.src) {
+        if (document.hidden || document.webkitHidden) return;
+        pausedByHide = false;
+        var p = musicEl.play();
+        if (p && p.catch) { p.catch(function () {}); }
+      }
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden || document.webkitHidden) {
+        pauseMusicOnHide();
+      } else {
+        resumeMusicOnShow();
+      }
+    }, false);
+
+    document.addEventListener('webkitvisibilitychange', function () {
+      if (document.hidden || document.webkitHidden) {
+        pauseMusicOnHide();
+      } else {
+        resumeMusicOnShow();
+      }
+    }, false);
+
+    window.addEventListener('pagehide', pauseMusicOnHide, false);
+    window.addEventListener('pageshow', resumeMusicOnShow, false);
+    window.addEventListener('blur', pauseMusicOnHide, false);
+    window.addEventListener('focus', resumeMusicOnShow, false);
+
+    function updateMusicUI() {
+      if (!btnMusic) return;
+      if (musicEnabled) {
+        btnMusic.textContent = 'MUSIC: ON';
+        btnMusic.className = 'm-btn music-on';
+      } else {
+        btnMusic.textContent = 'MUSIC: OFF';
+        btnMusic.className = 'm-btn';
+      }
+    }
+
+    if (btnMusic) {
+      btnMusic.addEventListener('click', function () {
+        audioUnlocked = true;
+        musicEnabled = !musicEnabled;
+        try { localStorage.setItem('zx_music_on', musicEnabled ? '1' : '0'); } catch (e) {}
+        updateMusicUI();
+        if (musicEnabled) {
+          if (musicEl && musicEl.src) {
+            var p = musicEl.play();
+            if (p && p.catch) { p.catch(function () {}); }
+          } else {
+            setMusicLevel(1);
+          }
+        } else if (musicEl) {
+          musicEl.pause();
+        }
+      }, false);
+    }
+    updateMusicUI();
+
+    function unlockAudioOnce() {
+      audioUnlocked = true;
+      if (musicEnabled && musicEl && musicEl.src) {
+        var p = musicEl.play();
+        if (p && p.catch) { p.catch(function () {}); }
+      }
+      document.removeEventListener('click', unlockAudioOnce, false);
+      document.removeEventListener('touchend', unlockAudioOnce, false);
+    }
+    document.addEventListener('click', unlockAudioOnce, false);
+    document.addEventListener('touchend', unlockAudioOnce, false);
+
+    window.ZXXmas = window.ZXXmas || {};
+    window.ZXXmas.Music = { setLevel: setMusicLevel };
+
+    // 3. Unlock All Levels vs True Gamer Mode
+    var btnUnlock = document.getElementById('btn-unlock-all');
+    window.ZX_UNLOCK_ALL = false;
+    try { window.ZX_UNLOCK_ALL = localStorage.getItem('zx_unlock_all') === '1'; } catch (e) {}
+
+    function updateUnlockUI() {
+      if (!btnUnlock) return;
+      if (window.ZX_UNLOCK_ALL) {
+        btnUnlock.textContent = '🔓 ALL 150 OPEN';
+        btnUnlock.className = 'unlocked';
+      } else {
+        btnUnlock.textContent = '🔒 TRUE GAMER';
+        btnUnlock.className = '';
+      }
+    }
+
+// Reset campaign progress
+    var btnResetProg = document.getElementById('btn-reset-progress');
+    if (btnResetProg) {
+      btnResetProg.addEventListener('click', function () {
+        if (!confirm('Reset all progress and return to LEVEL 001?')) return;
+        try { localStorage.removeItem('zx_xmas_save_v1'); } catch (e) {}
+        if (window.ZXXmas && typeof window.ZXXmas.resetProgress === 'function') {
+          window.ZXXmas.resetProgress();
+          if (typeof window.ZXXmas.refreshLevelGrid === 'function') {
+            window.ZXXmas.refreshLevelGrid();
+          }
+          showToast('Progress reset — LEVEL 001', 2400);
+        } else {
+          window.location.reload();
+        }
+      }, false);
+    }
+
+    if (btnUnlock) {
+      btnUnlock.addEventListener('click', function () {
+        window.ZX_UNLOCK_ALL = !window.ZX_UNLOCK_ALL;
+        try { localStorage.setItem('zx_unlock_all', window.ZX_UNLOCK_ALL ? '1' : '0'); } catch (e) {}
+        updateUnlockUI();
+        showToast(
+          window.ZX_UNLOCK_ALL ? 'Sandbox Mode: All 150 levels unlocked!' : 'True Gamer Mode: Campaign progression active',
+          2400
+        );
+        if (window.ZXXmas && typeof window.ZXXmas.refreshLevelGrid === 'function') {
+          window.ZXXmas.refreshLevelGrid();
+        } else {
+          var chips = document.querySelectorAll('#level-select-grid .lvl-chip');
+          for (var i = 0; i < chips.length; i++) {
+            if (window.ZX_UNLOCK_ALL) {
+              chips[i].classList.remove('locked');
+              chips[i].disabled = false;
+            }
+          }
+        }
+      }, false);
+    }
+    updateUnlockUI();
+
+    // 4. Support Modal & ES5 Clipboard Copy
+    var supportModal = document.getElementById('support-modal');
+    var btnOpenSup = document.getElementById('btn-open-support');
+    var btnCloseSup = document.getElementById('btn-close-support');
+
+    if (btnOpenSup) {
+      btnOpenSup.addEventListener('click', function () {
+        supportModal.style.display = 'flex';
+      }, false);
+    }
+    if (btnCloseSup) {
+      btnCloseSup.addEventListener('click', function () {
+        supportModal.style.display = 'none';
+      }, false);
+    }
+    if (supportModal) {
+      supportModal.addEventListener('click', function (e) {
+        if (e.target === supportModal) supportModal.style.display = 'none';
+      }, false);
+    }
+
+    var copyBtns = document.querySelectorAll('.copy-btn');
+    for (var c = 0; c < copyBtns.length; c++) {
+      copyBtns[c].addEventListener('click', function () {
+        var targetId = this.getAttribute('data-copy');
+        var node = document.getElementById(targetId);
+        if (!node) return;
+        var text = node.textContent;
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast('Address copied to clipboard!');
+          }, function () {
+            fallbackCopy(text);
+          });
+        } else {
+          fallbackCopy(text);
+        }
+      }, false);
+    }
+
+    function fallbackCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Address copied to clipboard!');
+      } catch (e) {
+        showToast('Select & copy address manually');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // 5. Menu Hero Sprite Animation (4 frames from assets/menu_hero.png)
+    var mc = document.getElementById('menu-hero-canvas');
+    var mctx = mc ? mc.getContext('2d') : null;
+    var menuHeroImg = new Image();
+    var menuHeroReady = false;
+    var FRAMES = 4;
+    var FPS = 4;
+
+    menuHeroImg.onload = function () { menuHeroReady = true; };
+    menuHeroImg.src = 'assets/menu_hero.png?v=1';
+
+    var overlay = document.getElementById('modal-overlay');
+    function animateMenuHero(ts) {
+      if (mctx && menuHeroReady && overlay && overlay.style.display === 'flex') {
+        var fw = Math.floor(menuHeroImg.width / FRAMES);
+        var fh = menuHeroImg.height;
+        var frame = Math.floor((ts / 1000) * FPS) % FRAMES;
+
+        mctx.clearRect(0, 0, mc.width, mc.height);
+        mctx.imageSmoothingEnabled = false;
+        mctx.drawImage(menuHeroImg, frame * fw, 0, fw, fh, 0, 0, mc.width, mc.height);
+      }
+      requestAnimationFrame(animateMenuHero);
+    }
+    requestAnimationFrame(animateMenuHero);
+
+// 6. ESC — пауза / возврат в игру (и закрытие Support-модалки)
+    document.addEventListener('keydown', function (e) {
+      var isEsc = (e.key === 'Escape' || e.key === 'Esc' || e.keyCode === 27);
+      if (!isEsc) return;
+
+      // Если открыт попап Support — сначала закрываем его
+      if (supportModal && supportModal.style.display === 'flex') {
+        supportModal.style.display = 'none';
+        return;
+      }
+
+      var overlay = document.getElementById('modal-overlay');
+      var menuOpen = overlay && overlay.style.display === 'flex';
+
+      if (menuOpen) {
+        var btnResume = document.getElementById('btn-resume');
+        if (btnResume) btnResume.click();
+      } else {
+        var btnPause = document.getElementById('btn-pause');
+        if (btnPause) btnPause.click();
+      }
+    }, false);
+
+
+  })();
+  </script>
+</body>
+</html>
