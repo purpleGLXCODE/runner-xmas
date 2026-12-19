@@ -692,17 +692,31 @@ function playTrack(list, idx) {
     }
     updateMusicUI();
 
-    function unlockAudioOnce() {
+  function unlockAudioOnce() {
       audioUnlocked = true;
-      if (musicEnabled && musicEl && musicEl.src) {
-        var p = musicEl.play();
-        if (p && p.catch) { p.catch(function () {}); }
+      if (!musicEnabled || !musicEl) return;
+
+      if (!musicEl.getAttribute('src')) {
+        setMusicLevel(1);
+        return;
       }
-      document.removeEventListener('click', unlockAudioOnce, false);
-      document.removeEventListener('touchend', unlockAudioOnce, false);
+
+      var p = musicEl.play();
+      if (p && p.then) {
+        p.then(function () {
+          document.removeEventListener('click', unlockAudioOnce, false);
+          document.removeEventListener('touchend', unlockAudioOnce, false);
+          document.removeEventListener('keydown', unlockAudioOnce, false);
+        }).catch(function () {});
+      } else {
+        document.removeEventListener('click', unlockAudioOnce, false);
+        document.removeEventListener('touchend', unlockAudioOnce, false);
+        document.removeEventListener('keydown', unlockAudioOnce, false);
+      }
     }
     document.addEventListener('click', unlockAudioOnce, false);
     document.addEventListener('touchend', unlockAudioOnce, false);
+    document.addEventListener('keydown', unlockAudioOnce, false);
 
     window.ZXXmas = window.ZXXmas || {};
     window.ZXXmas.Music = { setLevel: setMusicLevel };
