@@ -234,6 +234,8 @@
 
   function resetProgress() {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    try { localStorage.removeItem('zx_final_unlocked'); } catch (e) {}
+    if (typeof ns.syncFinalChip === 'function') ns.syncFinalChip();    
     maxUnlockedIdx = 0;
     state.score = 0;
     state.lives = C.START_LIVES;
@@ -327,8 +329,21 @@ function setWaiting(on) {
 
     ns.Renderer.showToast('LEVEL CLEAR! +1000 PTS');
     setTimeout(function () {
+      if (currentLevelIdx >= 149) {
+        try { localStorage.setItem('zx_final_unlocked', '1'); } catch (e) {}
+        if (typeof ns.playFinalCinematic === 'function') {
+          ns.playFinalCinematic(function () {
+            if (typeof ns.refreshLevelGrid === 'function') ns.refreshLevelGrid();
+            if (typeof ns.syncFinalChip === 'function') ns.syncFinalChip();
+            var btnPause = document.getElementById('btn-pause');
+            if (btnPause) btnPause.click();
+          });
+        }
+        return;
+      }
       initLevel(currentLevelIdx + 1);
       if (typeof ns.refreshLevelGrid === 'function') ns.refreshLevelGrid();
+      if (typeof ns.syncFinalChip === 'function') ns.syncFinalChip();
     }, 1600);
   }
 
