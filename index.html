@@ -402,7 +402,7 @@
           <div class="modal-btn-row">
             <button id="btn-toggle-light" class="m-btn light-on">LIGHT: ON</button>
             <button id="btn-toggle-sound" class="m-btn light-on">SFX: ON</button>
-            <button id="btn-toggle-music" class="m-btn">MUSIC: OFF</button>
+            <button id="btn-toggle-music" class="m-btn music-on">MUSIC: ON</button>
             <button id="btn-view-zoom" class="m-btn">ZOOM: 100%</button>
           </div>
 
@@ -540,11 +540,14 @@
     // 2. Background Music Controller (iOS Safari autoplay-safe)
     var musicEl = document.getElementById('bg-music');
     var btnMusic = document.getElementById('btn-toggle-music');
-    var musicEnabled = false;
+    var musicEnabled = true;
     var curBiome = '';
     var curTrackIdx = -1;
     var audioUnlocked = false;
-    try { musicEnabled = localStorage.getItem('zx_music_on') === '1'; } catch (e) {}
+    try {
+      var savedMusic = localStorage.getItem('zx_music_on');
+      if (savedMusic !== null) musicEnabled = savedMusic === '1';
+    } catch (e) {}
 
     if (musicEl) musicEl.volume = 0.28;
 
